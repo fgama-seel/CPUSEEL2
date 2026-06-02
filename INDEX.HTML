@@ -1,0 +1,1411 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CPUs - Obra 966</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    
+    <!-- Script de Autenticação do Google -->
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+    
+    <style>
+        input[type="number"] { text-align: right; }
+        .sidebar-open { transform: translateX(0%); }
+        .sidebar-closed { transform: translateX(-100%); }
+        @media (min-width: 768px) { .sidebar-closed { transform: translateX(0%); } }
+        select { appearance: auto; }
+        input[type=number]::-webkit-inner-spin-button, 
+        input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+        .th-sortable:hover { background-color: #334155; }
+        .sort-icon { transition: all 0.2s; }
+        
+        /* Custom scrollbar para o modal de insumos */
+        .custom-scroll::-webkit-scrollbar { width: 6px; }
+        .custom-scroll::-webkit-scrollbar-track { background: #f1f5f9; }
+        .custom-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+        .custom-scroll::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 font-sans h-screen flex overflow-hidden">
+
+    <script>
+        // COLOQUE AQUI A SUA URL DA NOVA IMPLANTAÇÃO DO APPS SCRIPT
+        const API_URL = "https://script.google.com/macros/s/AKfycbyw5fyyXCdtxZznUDN6QC2z3wa7yco6SwOz0vDrgkiIJAiyveBKSF9WkjYRZQ7g1m1PTA/exec"; 
+    </script>
+
+    <!-- ========================================== -->
+    <!-- TELA DE LOGIN                              -->
+    <!-- ========================================== -->
+    <div id="login-screen" class="fixed inset-0 z-[100] bg-slate-900 flex items-center justify-center p-4">
+        <div class="bg-white p-8 rounded-xl shadow-2xl max-w-md w-full text-center border-t-4 border-indigo-600 relative overflow-hidden">
+            <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-indigo-500 via-purple-500 to-indigo-500"></div>
+            
+            <div class="text-indigo-600 mb-4 mt-2">
+                <i class="fas fa-hard-hat text-5xl"></i>
+            </div>
+            <h2 class="text-2xl font-bold text-slate-800 mb-2">Painel de Controle - Obra 966</h2>
+            <p class="text-slate-500 mb-8 text-sm">Acesso exclusivo para colaboradores. Faça login com seu e-mail corporativo <b>@seel.com.br</b> para continuar.</p>
+            
+            <div id="buttonDiv" class="flex justify-center mb-4 min-h-[40px]"></div>
+            
+            <div id="login-erro" class="hidden bg-red-50 border border-red-200 text-red-600 p-3 rounded text-sm mb-4 flex items-start text-left">
+                <i class="fas fa-exclamation-circle mt-1 mr-2"></i>
+                <span id="login-erro-msg">Acesso negado.</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- SIDEBAR MENU                               -->
+    <!-- ========================================== -->
+    <aside id="sidebar" class="bg-indigo-900 text-white w-64 flex-shrink-0 absolute md:relative z-20 h-full transition-transform duration-300 sidebar-closed flex flex-col shadow-xl">
+        <div class="p-4 border-b border-indigo-800 flex justify-between items-center">
+            <h2 class="text-xl font-bold"><i class="fas fa-hard-hat mr-2"></i> CPUs Obra 966</h2>
+            <button onclick="toggleSidebar()" class="md:hidden text-gray-300 hover:text-white"><i class="fas fa-times"></i></button>
+        </div>
+        
+        <div class="p-4 pb-0">
+            <div class="mb-4 text-xs bg-indigo-800 p-2 rounded text-indigo-200 flex items-center">
+                <i class="fas fa-user-circle mr-2 text-lg"></i>
+                <span id="user-email-display" class="truncate font-mono">usuario@seel.com.br</span>
+            </div>
+            <button onclick="abrirAbaResumo()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-3 rounded shadow transition font-bold flex items-center justify-center gap-2 mb-2 border border-emerald-500">
+                <i class="fas fa-chart-pie text-lg"></i> Resumo do Contrato
+            </button>
+            <button onclick="abrirAbaTabela()" class="w-full bg-blue-600 hover:bg-blue-500 text-white px-3 py-3 rounded shadow transition font-bold flex items-center justify-center gap-2 mb-2 border border-blue-500">
+                <i class="fas fa-table text-lg"></i> Tabela de CPUs
+            </button>
+            <button onclick="abrirAbaABC()" class="w-full bg-purple-600 hover:bg-purple-500 text-white px-3 py-3 rounded shadow transition font-bold flex items-center justify-center gap-2 mb-2 border border-purple-500">
+                <i class="fas fa-cubes text-lg"></i> ABC de Insumos
+            </button>
+            <hr class="border-indigo-800 my-2">
+            <input type="text" id="buscaCPU" placeholder="Buscar CPU..." class="w-full bg-indigo-800 text-white px-3 py-2 rounded border border-indigo-700 focus:outline-none focus:border-indigo-500 placeholder-indigo-400">
+        </div>
+
+        <div class="flex-1 overflow-y-auto card-scroll p-2 mt-2" id="lista-cpus">
+            <div class="text-center text-indigo-400 mt-10"><i class="fas fa-spinner fa-spin text-2xl"></i><br>Carregando Banco...</div>
+        </div>
+    </aside>
+
+    <!-- ========================================== -->
+    <!-- MAIN CONTENT AREA                          -->
+    <!-- ========================================== -->
+    <main class="flex-1 flex flex-col h-full overflow-hidden">
+        
+        <header class="bg-white shadow-md p-4 flex justify-between items-center z-10">
+            <div class="flex items-center">
+                <button onclick="toggleSidebar()" class="md:hidden text-indigo-900 text-xl mr-4"><i class="fas fa-bars"></i></button>
+                <h1 id="cpu-titulo" class="text-xl md:text-2xl font-bold text-slate-800">Selecione uma CPU</h1>
+                <span id="cpu-unidade" class="ml-3 bg-slate-200 text-slate-600 px-2 py-1 rounded text-sm font-bold">--</span>
+            </div>
+            <div class="text-right flex items-center gap-3 md:gap-4">
+                
+                <div id="container-custo-total-header" class="hidden md:block text-right">
+                    <div class="text-sm text-slate-500 leading-tight">Custo Total<br>do Serviço:</div>
+                    <div id="display-custo-total-servico" class="text-2xl md:text-3xl font-extrabold text-indigo-600">R$ 0,00</div>
+                </div>
+                
+                <div id="alerta-nao-salvo" class="hidden flex items-center text-red-500 font-bold text-sm bg-red-50 px-2 py-1 rounded border border-red-200 shadow-inner">
+                    <i class="fas fa-exclamation-triangle mr-1 animate-pulse"></i> Pendente
+                </div>
+
+                <button onclick="salvarAlteracoes()" id="btn-salvar" class="bg-emerald-500 hover:bg-emerald-600 text-white px-4 py-2 rounded shadow transition hidden">
+                    <i class="fas fa-save mr-1"></i> Salvar
+                </button>
+            </div>
+        </header>
+
+        <!-- ABA: RESUMO DO CONTRATO -->
+        <div id="resumo-content" class="flex-1 overflow-y-auto p-4 md:p-6 bg-slate-100 hidden">
+            <div class="max-w-6xl mx-auto">
+                <div class="flex flex-col sm:flex-row justify-between items-center bg-white p-4 rounded-lg shadow mb-6 border-l-4 border-indigo-500">
+                    <div class="mb-3 sm:mb-0 text-slate-600">
+                        <p class="font-bold"><i class="fas fa-info-circle mr-1"></i> Visão Geral de Custos e Desvios</p>
+                        <p class="text-xs">Valores atuais das planilhas comparados ao Orçamento Original (Contrato).</p>
+                    </div>
+                    <button id="btn-atualizar-resumo" onclick="atualizarResumoManual()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-2 rounded font-bold shadow transition flex items-center gap-2">
+                        <i id="icon-atualizar-resumo" class="fas fa-sync-alt"></i> Atualizar Dados
+                    </button>
+                </div>
+                
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="bg-white rounded-lg shadow p-5 border-t-4 border-blue-500">
+                        <h4 class="font-bold text-blue-800 border-b border-blue-100 pb-2 mb-4"><i class="fas fa-coins mr-2"></i> Receitas e Faturamento</h4>
+                        
+                        <div class="flex justify-between items-start mb-3 border-b border-slate-50 pb-2">
+                            <span class="text-slate-600 font-medium mt-1">Venda Total Bruta</span>
+                            <div class="text-right">
+                                <div id="res-venda-total" class="font-bold text-lg text-slate-800 leading-none">R$ 0,00</div>
+                                <div class="text-[11px] text-slate-400 mt-1">Orçado: <span id="orig-venda-total">R$ 0,00</span> <span id="diff-venda-total" class="ml-1"></span></div>
+                            </div>
+                        </div>
+                        
+                        <div class="flex justify-between items-start mb-3 bg-blue-50/50 p-2 rounded border border-blue-50 pb-2">
+                            <span class="text-blue-800 font-bold text-sm mt-1">(-) Faturamento Direto</span>
+                            <div class="text-right">
+                                <div id="res-fat-direto" class="font-bold text-lg text-blue-900 leading-none">R$ 0,00</div>
+                                <div class="text-[11px] text-slate-400 mt-1">Orçado: <span id="orig-fat-direto">R$ 0,00</span> <span id="diff-fat-direto" class="ml-1"></span></div>
+                            </div>
+                        </div>
+
+                        <div class="flex justify-between items-start mt-4 pt-3 border-t">
+                            <span class="font-bold text-slate-700 mt-1">Venda s/ Faturamento</span>
+                            <div class="text-right">
+                                <div id="res-venda-sem-fat" class="font-black text-xl text-blue-600 leading-none">R$ 0,00</div>
+                                <div class="text-[11px] text-slate-400 mt-1">Orçado: <span id="orig-venda-sem-fat">R$ 0,00</span> <span id="diff-venda-sem-fat" class="ml-1"></span></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-lg shadow p-5 border-t-4 border-orange-500">
+                        <h4 class="font-bold text-orange-800 border-b border-orange-100 pb-2 mb-4"><i class="fas fa-tools mr-2"></i> Estrutura de Custos</h4>
+                        
+                        <div class="flex justify-between items-start mb-3 border-b border-slate-50 pb-2">
+                            <span class="text-slate-600 font-medium mt-1">Custo Direto Total CPU</span>
+                            <div class="text-right">
+                                <div id="res-custo-direto" class="font-bold text-lg text-slate-800 leading-none">R$ 0,00</div>
+                                <div class="text-[11px] text-slate-400 mt-1">Orçado: <span id="orig-custo-direto">R$ 0,00</span> <span id="diff-custo-direto" class="ml-1"></span></div>
+                            </div>
+                        </div>
+                        
+                        <div class="flex justify-between items-start mb-3 border-b border-slate-50 pb-2">
+                            <span class="text-slate-600 font-medium mt-1">Custo Indireto Total</span>
+                            <div class="text-right">
+                                <div id="res-custo-indireto" class="font-bold text-lg text-slate-800 leading-none">R$ 0,00</div>
+                                <div class="text-[11px] text-slate-400 mt-1">Orçado: <span id="orig-custo-indireto">R$ 0,00</span> <span id="diff-custo-indireto" class="ml-1"></span></div>
+                            </div>
+                        </div>
+
+                        <div class="flex justify-between items-start mt-4 pt-3 border-t">
+                            <span class="font-bold text-slate-700 mt-1">Custo Total Global</span>
+                            <div class="text-right">
+                                <div id="res-custo-total" class="font-black text-xl text-orange-600 leading-none">R$ 0,00</div>
+                                <div class="text-[11px] text-slate-400 mt-1">Orçado: <span id="orig-custo-total">R$ 0,00</span> <span id="diff-custo-total" class="ml-1"></span></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-lg shadow p-5 border-t-4 border-red-500">
+                        <h4 class="font-bold text-red-800 border-b border-red-100 pb-2 mb-4"><i class="fas fa-percentage mr-2"></i> Impostos</h4>
+                        
+                        <div class="flex justify-between items-start mb-3 border-b border-slate-50 pb-2">
+                            <span class="text-slate-600 font-medium mt-1">PIS</span>
+                            <div class="text-right">
+                                <div id="val-pis-calc" class="font-bold text-slate-800 leading-none">R$ 0,00</div>
+                                <div class="text-[11px] text-slate-400 mt-1">Orç: <span id="orig-pis-calc">R$ 0,00</span> <span id="diff-pis-calc" class="ml-1"></span></div>
+                            </div>
+                        </div>
+
+                        <div class="flex justify-between items-start mb-3 border-b border-slate-50 pb-2">
+                            <span class="text-slate-600 font-medium mt-1">COFINS</span>
+                            <div class="text-right">
+                                <div id="val-cofins-calc" class="font-bold text-slate-800 leading-none">R$ 0,00</div>
+                                <div class="text-[11px] text-slate-400 mt-1">Orç: <span id="orig-cofins-calc">R$ 0,00</span> <span id="diff-cofins-calc" class="ml-1"></span></div>
+                            </div>
+                        </div>
+
+                        <div class="flex justify-between items-start mb-3 border-b border-slate-50 pb-2">
+                            <span class="text-slate-600 font-medium mt-1">ISS</span>
+                            <div class="text-right">
+                                <div id="val-iss-calc" class="font-bold text-slate-800 leading-none">R$ 0,00</div>
+                                <div class="text-[11px] text-slate-400 mt-1">Orç: <span id="orig-iss-calc">R$ 0,00</span> <span id="diff-iss-calc" class="ml-1"></span></div>
+                            </div>
+                        </div>
+
+                        <div class="flex justify-between items-start mt-3 pt-3 border-t">
+                            <span class="font-bold text-slate-700 mt-1">Total de Impostos</span>
+                            <div class="text-right">
+                                <div id="res-total-impostos" class="font-bold text-lg text-red-500 leading-none">R$ 0,00</div>
+                                <div class="text-[11px] text-slate-400 mt-1">Orçado: <span id="orig-total-impostos">R$ 0,00</span> <span id="diff-total-impostos" class="ml-1"></span></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-800 text-white rounded-lg shadow p-5 border-t-4 border-emerald-500 relative overflow-hidden">
+                        <i class="fas fa-chart-line absolute -bottom-4 -right-4 text-8xl text-slate-700 opacity-50"></i>
+                        <h4 class="font-bold text-emerald-400 border-b border-slate-700 pb-2 mb-4 relative z-10"><i class="fas fa-trophy mr-2"></i> DRE / Resultado do Contrato</h4>
+                        
+                        <div class="flex justify-between items-start mb-3 relative z-10 border-b border-slate-700 pb-3">
+                            <span class="text-slate-300 font-medium mt-1">Venda Líquida</span>
+                            <div class="text-right">
+                                <div id="res-venda-liquida" class="font-bold text-lg text-white leading-none">R$ 0,00</div>
+                                <div class="text-[11px] text-slate-400 mt-1">Orçado: <span id="orig-venda-liquida" class="text-slate-300">R$ 0,00</span> <span id="diff-venda-liquida" class="ml-1"></span></div>
+                            </div>
+                        </div>
+                        
+                        <div class="flex justify-between items-start mt-6 relative z-10">
+                            <span class="font-bold text-emerald-300 mt-1">Resultado Operacional</span>
+                            <div class="text-right">
+                                <div id="res-resultado" class="font-black text-2xl text-emerald-400 leading-none">R$ 0,00</div>
+                                <div class="text-[11px] text-slate-400 mt-2">Orçado: <span id="orig-resultado" class="text-slate-300">R$ 0,00</span> <span id="diff-resultado" class="ml-1"></span></div>
+                            </div>
+                        </div>
+                        
+                        <div class="flex justify-between items-start mt-6 relative z-10">
+                            <span class="font-bold text-slate-400 text-sm mt-1">Margem Operacional</span>
+                            <div class="text-right flex flex-col items-end">
+                                <div id="res-margem" class="font-black text-xl text-emerald-300 bg-slate-900 px-3 py-1 rounded inline-block leading-none">0,00%</div>
+                                <div class="text-[11px] text-slate-400 mt-2">Orçado: <span id="orig-margem" class="text-slate-300">0,00%</span> <span id="diff-margem" class="ml-1"></span></div>
+                            </div>
+                        </div>
+                        <p class="text-[10px] text-slate-500 mt-4 relative z-10 text-right opacity-70">*Desvios em vermelho indicam impacto negativo no contrato.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ABA: TABELA DE CPUS -->
+        <div id="tabela-cpus-content" class="flex-1 overflow-y-auto p-4 md:p-6 bg-slate-100 hidden">
+            <div class="max-w-7xl mx-auto bg-white rounded-lg shadow border border-slate-200">
+                <div class="p-4 border-b flex flex-col md:flex-row justify-between items-center bg-slate-50 rounded-t-lg gap-4">
+                    <h2 class="text-xl font-bold text-slate-800"><i class="fas fa-list mr-2 text-blue-600"></i> Relatório Geral de CPUs</h2>
+                    <div class="flex flex-wrap items-center gap-2 w-full md:w-auto">
+                        <button onclick="exportarListaCPUs()" class="bg-blue-600 hover:bg-blue-700 text-white px-3 py-2 rounded text-sm shadow transition flex items-center whitespace-nowrap">
+                            <i class="fas fa-file-excel mr-2"></i> Lista CPUs
+                        </button>
+                        <button onclick="exportarComposicoes()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-2 rounded text-sm shadow transition flex items-center whitespace-nowrap">
+                            <i class="fas fa-sitemap mr-2"></i> Composições
+                        </button>
+                        <div class="relative w-full md:w-64 mt-2 md:mt-0">
+                            <i class="fas fa-search absolute left-3 top-2.5 text-slate-400"></i>
+                            <input type="text" id="filtro-tabela-cpus" onkeyup="renderizarTabelaCPUs()" placeholder="Pesquisar CPU..." class="pl-9 border border-slate-300 rounded p-2 text-sm focus:outline-none focus:border-blue-500 bg-white font-medium text-slate-700 shadow-sm w-full">
+                        </div>
+                    </div>
+                </div>
+                <div class="overflow-x-auto p-0">
+                    <table class="w-full text-left border-collapse min-w-[1000px]">
+                        <thead>
+                            <tr class="bg-slate-800 text-white text-sm select-none">
+                                <th class="p-3 whitespace-nowrap border-b border-slate-700 cursor-pointer th-sortable" onclick="sortTableCPU('id')">ID CPU <i class="fas fa-sort ml-1 sort-icon text-slate-500 opacity-50" id="icon-sort-cpu-id"></i></th>
+                                <th class="p-3 border-b border-slate-700 cursor-pointer th-sortable" onclick="sortTableCPU('nome')">Serviço <i class="fas fa-sort ml-1 sort-icon text-slate-500 opacity-50" id="icon-sort-cpu-nome"></i></th>
+                                <th class="p-3 text-center border-b border-slate-700 cursor-pointer th-sortable" onclick="sortTableCPU('unidade')">Unid. <i class="fas fa-sort ml-1 sort-icon text-slate-500 opacity-50" id="icon-sort-cpu-unidade"></i></th>
+                                <th class="p-3 text-right border-b border-slate-700 cursor-pointer th-sortable" onclick="sortTableCPU('quantidade')">Quantidade <i class="fas fa-sort ml-1 sort-icon text-slate-500 opacity-50" id="icon-sort-cpu-quantidade"></i></th>
+                                <th class="p-3 text-right border-b border-slate-700 cursor-pointer th-sortable" onclick="sortTableCPU('vendaUnt')">Venda Unt. <i class="fas fa-sort ml-1 sort-icon text-slate-500 opacity-50" id="icon-sort-cpu-vendaUnt"></i></th>
+                                <th class="p-3 text-right border-b border-slate-700 cursor-pointer th-sortable" onclick="sortTableCPU('vendaTotal')">Venda Total <i class="fas fa-sort ml-1 sort-icon text-slate-500 opacity-50" id="icon-sort-cpu-vendaTotal"></i></th>
+                                <th class="p-3 text-right border-b border-slate-700 cursor-pointer th-sortable" onclick="sortTableCPU('custoUnt')">Custo Unt. <i class="fas fa-sort ml-1 sort-icon text-slate-500 opacity-50" id="icon-sort-cpu-custoUnt"></i></th>
+                                <th class="p-3 text-right border-b border-slate-700 cursor-pointer th-sortable" onclick="sortTableCPU('custoTotal')">Custo Total <i class="fas fa-sort ml-1 sort-icon text-slate-500 opacity-50" id="icon-sort-cpu-custoTotal"></i></th>
+                                <th class="p-3 text-center border-b border-slate-700 cursor-pointer th-sortable" onclick="sortTableCPU('fcd')">F/CD <i class="fas fa-sort ml-1 sort-icon text-slate-500 opacity-50" id="icon-sort-cpu-fcd"></i></th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbody-tabela-cpus" class="text-sm divide-y divide-slate-200"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- ABA: ABC DE INSUMOS                        -->
+        <!-- ========================================== -->
+        <div id="abc-insumos-content" class="flex-1 overflow-y-auto p-4 md:p-6 bg-slate-100 hidden">
+            <div class="max-w-7xl mx-auto bg-white rounded-lg shadow border border-slate-200">
+                <div class="p-4 border-b flex flex-col md:flex-row justify-between items-center bg-slate-50 rounded-t-lg gap-4">
+                    <div>
+                        <h2 class="text-xl font-bold text-slate-800"><i class="fas fa-cubes mr-2 text-purple-600"></i> Curva ABC de Insumos</h2>
+                        <p class="text-xs text-slate-500 mt-1">Visão consolidada do consumo global do contrato. Clique em um insumo para ver onde ele é utilizado.</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2 w-full md:w-auto">
+                        <button onclick="exportarABC()" class="bg-purple-600 hover:bg-purple-700 text-white px-3 py-2 rounded text-sm shadow transition flex items-center whitespace-nowrap">
+                            <i class="fas fa-file-excel mr-2"></i> Exportar ABC
+                        </button>
+                        <div class="relative w-full md:w-64 mt-2 md:mt-0">
+                            <i class="fas fa-search absolute left-3 top-2.5 text-slate-400"></i>
+                            <input type="text" id="filtro-tabela-abc" onkeyup="renderizarTabelaABC()" placeholder="Pesquisar Insumo..." class="pl-9 border border-slate-300 rounded p-2 text-sm focus:outline-none focus:border-purple-50 bg-white font-medium text-slate-700 shadow-sm w-full">
+                        </div>
+                    </div>
+                </div>
+                <div class="overflow-x-auto p-0">
+                    <table class="w-full text-left border-collapse min-w-[800px]">
+                        <thead>
+                            <tr class="bg-slate-800 text-white text-sm select-none">
+                                <th class="p-3 whitespace-nowrap border-b border-slate-700 cursor-pointer th-sortable" onclick="sortTableABC('id_insumo')">ID_Insumo <i class="fas fa-sort ml-1 sort-icon text-slate-500 opacity-50" id="icon-sort-abc-id_insumo"></i></th>
+                                <th class="p-3 border-b border-slate-700 cursor-pointer th-sortable" onclick="sortTableABC('descricao')">Nome <i class="fas fa-sort ml-1 sort-icon text-slate-500 opacity-50" id="icon-sort-abc-descricao"></i></th>
+                                <th class="p-3 text-center border-b border-slate-700 cursor-pointer th-sortable" onclick="sortTableABC('unid')">Unidade <i class="fas fa-sort ml-1 sort-icon text-slate-500 opacity-50" id="icon-sort-abc-unid"></i></th>
+                                <th class="p-3 text-right border-b border-slate-700 cursor-pointer th-sortable" onclick="sortTableABC('qtdTotal')">Qtd Total <i class="fas fa-sort ml-1 sort-icon text-slate-500 opacity-50" id="icon-sort-abc-qtdTotal"></i></th>
+                                <th class="p-3 text-right border-b border-slate-700 cursor-pointer th-sortable" onclick="sortTableABC('custoTotal')">Custo Total <i class="fas fa-sort ml-1 sort-icon text-slate-500 opacity-50" id="icon-sort-abc-custoTotal"></i></th>
+                                <th class="p-3 text-center border-b border-slate-700 cursor-pointer th-sortable" onclick="sortTableABC('percTotal')">% do Custo Total <i class="fas fa-sort ml-1 sort-icon text-slate-500 opacity-50" id="icon-sort-abc-percTotal"></i></th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbody-tabela-abc" class="text-sm divide-y divide-slate-200">
+                            <!-- Inserido dinamicamente -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- ABA: DASHBOARD DE CPU (MANUTENÇÃO) -->
+        <div class="flex-1 overflow-y-auto p-4 md:p-6 hidden" id="dashboard-content">
+            
+            <div class="flex justify-between items-end mb-4 border-b border-slate-200 pb-2">
+                <h2 class="text-lg font-bold text-slate-700">Parâmetros e Cálculo</h2>
+                <button onclick="exportarFichaCPU()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-2 rounded text-sm shadow transition flex items-center">
+                    <i class="fas fa-file-excel mr-2"></i> Exportar Ficha CPU
+                </button>
+            </div>
+
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
+                <div class="bg-white p-3 rounded-lg shadow border-l-4 border-blue-500">
+                    <div class="text-xs text-slate-500 mb-1" title="Produtividade Teórica">Teórica (PT) /dia</div>
+                    <input type="number" step="any" id="input-pt" onchange="recalcularCPU('produtividade')" class="w-full text-lg font-bold border-b-2 border-slate-200 focus:border-blue-500 focus:outline-none bg-transparent">
+                </div>
+                <div class="bg-white p-3 rounded-lg shadow border-l-4 border-purple-500">
+                    <div class="text-xs text-slate-500 mb-1" title="Fator de Praticabilidade">Praticabilidade</div>
+                    <input type="number" step="any" id="input-praticabilidade" onchange="recalcularCPU('produtividade')" class="w-full text-lg font-bold border-b-2 border-slate-200 focus:border-purple-500 focus:outline-none bg-transparent">
+                </div>
+                <div class="bg-white p-3 rounded-lg shadow border-l-4 border-orange-500">
+                    <div class="text-xs text-slate-500 mb-1" title="Horas Trabalhadas por Dia">Horas/Dia (HD)</div>
+                    <input type="number" step="any" id="input-hd" onchange="recalcularCPU('produtividade')" class="w-full text-lg font-bold border-b-2 border-slate-200 focus:border-orange-500 focus:outline-none bg-transparent">
+                </div>
+                <div class="bg-slate-800 text-white p-3 rounded-lg shadow border-l-4 border-emerald-500 relative">
+                    <div class="text-xs text-emerald-300 mb-1">Efetiva (P) /h</div>
+                    <div id="display-p" class="w-full text-xl font-bold">0.00</div>
+                    <i class="fas fa-bolt absolute top-3 right-3 text-emerald-500 opacity-30 text-2xl"></i>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 lg:grid-cols-6 gap-3 mb-6 bg-slate-200 p-3 rounded-lg border border-slate-300 shadow-inner">
+                <div class="bg-yellow-50 p-3 rounded shadow-sm border border-yellow-200">
+                    <div class="text-xs font-bold text-yellow-700 mb-1">Quantidade Prevista</div>
+                    <input type="number" step="any" id="input-qtd" onchange="recalcularCPU('venda')" class="w-full text-lg font-bold text-yellow-900 border-b-2 border-yellow-300 focus:border-yellow-600 focus:outline-none bg-transparent">
+                </div>
+                <div class="bg-white p-3 rounded shadow-sm">
+                    <div class="text-xs text-slate-500 mb-1">Custo Unitário da CPU</div>
+                    <div id="display-custo-unit" class="text-lg font-bold text-slate-700">R$ 0,00</div>
+                </div>
+                <div class="bg-blue-50 p-3 rounded shadow-sm border border-blue-200">
+                    <div class="text-xs font-bold text-blue-700 mb-1">Preço Venda Unitário</div>
+                    <input type="number" step="any" id="input-preco-venda" onchange="recalcularCPU('venda')" class="w-full text-lg font-bold text-blue-900 border-b-2 border-blue-300 focus:border-blue-600 focus:outline-none bg-transparent">
+                </div>
+                <div class="bg-white p-3 rounded shadow-sm">
+                    <div class="text-xs text-slate-500 mb-1">Custo Total (Custo x Qtd)</div>
+                    <div id="display-custo-total" class="text-lg font-bold text-slate-700">R$ 0,00</div>
+                </div>
+                <div class="bg-white p-3 rounded shadow-sm">
+                    <div class="text-xs text-slate-500 mb-1">Venda Total (Preço x Qtd)</div>
+                    <div id="display-venda-total" class="text-lg font-bold text-blue-700">R$ 0,00</div>
+                </div>
+                <div class="bg-indigo-900 text-white p-3 rounded shadow-sm flex flex-col justify-center">
+                    <div class="text-xs text-indigo-300 mb-1 font-bold" title="Preço Venda / Custo">Fator F/CD</div>
+                    <div id="display-fcd" class="text-2xl font-black text-yellow-400">0.00</div>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-lg shadow mb-6 overflow-hidden">
+                <div class="bg-slate-50 border-b p-4 flex justify-between items-center">
+                    <h3 class="font-bold text-lg"><i class="fas fa-boxes mr-2 text-indigo-500"></i> Memória de Cálculo Unitária</h3>
+                    <button onclick="abrirModalInsumo()" class="text-sm bg-indigo-100 text-indigo-700 hover:bg-indigo-200 px-3 py-1 rounded font-bold shadow-sm border border-indigo-200">
+                        <i class="fas fa-plus"></i> Inserir Insumo
+                    </button>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse min-w-[800px]">
+                        <thead>
+                            <tr class="bg-slate-800 text-white text-sm">
+                                <th class="p-3">Tipo</th>
+                                <th class="p-3">Descrição do Insumo</th>
+                                <th class="p-3">Unid.</th>
+                                <th class="p-3 w-28 text-right">Coeficiente</th>
+                                <th class="p-3 w-32 text-right">Preço Unit. (R$)</th>
+                                <th class="p-3 w-32 text-right">Custo CPU (R$)</th>
+                                <th class="p-3 w-10 text-center"></th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabela-insumos" class="text-sm"></tbody>
+                    </table>
+                </div>
+                <div class="bg-slate-50 p-3 border-t flex justify-end gap-6 text-sm text-slate-600">
+                    <div>Subtotal Equipamentos: <span id="sub-equipamentos" class="font-bold text-slate-800">R$ 0,00</span></div>
+                    <div>Subtotal MO/Material: <span id="sub-outros" class="font-bold text-slate-800">R$ 0,00</span></div>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-lg shadow">
+                <div class="bg-slate-50 border-b p-4">
+                    <h3 class="font-bold text-lg"><i class="fas fa-comments mr-2 text-indigo-500"></i> Comentários</h3>
+                </div>
+                <div class="p-4 flex flex-col gap-4">
+                    <div class="flex gap-2">
+                        <input type="text" id="novo-comentario" placeholder="Adicione uma nota sobre esta CPU..." class="flex-1 border rounded px-3 py-2 focus:outline-none focus:border-indigo-500">
+                        <button onclick="addComentario()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded">Enviar</button>
+                    </div>
+                    <div id="lista-comentarios" class="flex flex-col gap-3 mt-2"></div>
+                </div>
+            </div>
+        </div>
+        
+        <div id="empty-state" class="flex-1 flex flex-col items-center justify-center text-slate-400">
+            <i class="fas fa-calculator text-6xl mb-4 text-slate-300"></i>
+            <h2 class="text-2xl font-bold">Selecione uma CPU no menu lateral</h2>
+            <p>Para visualizar a memória de cálculo e editar valores.</p>
+        </div>
+    </main>
+
+    <!-- Overlay e Modals -->
+    <div id="overlay" onclick="toggleSidebar()" class="fixed inset-0 bg-black bg-opacity-50 z-10 hidden md:hidden"></div>
+
+    <div id="modal-insumo" class="fixed inset-0 bg-black bg-opacity-60 z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-lg shadow-2xl w-full max-w-lg flex flex-col max-h-[90vh]">
+            <div class="p-4 border-b flex justify-between items-center bg-slate-50 rounded-t-lg">
+                <h3 class="font-bold text-lg text-slate-800"><i class="fas fa-box-open text-indigo-500 mr-2"></i> Adicionar Insumo</h3>
+                <button onclick="fecharModalInsumo()" class="text-slate-400 hover:text-red-500 text-xl"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="p-5 overflow-y-auto custom-scroll">
+                <div class="mb-6 bg-slate-50 p-4 rounded-lg border border-slate-200">
+                    <label class="block text-sm font-bold text-slate-700 mb-2">1. Selecionar da Base</label>
+                    <div class="flex flex-col sm:flex-row gap-2">
+                        <select id="select-insumo-base" class="flex-1 border border-slate-300 p-2 rounded focus:outline-none focus:border-indigo-500 bg-white"></select>
+                        <button onclick="addInsumoExistente()" class="bg-indigo-600 text-white px-4 py-2 rounded hover:bg-indigo-700 font-bold whitespace-nowrap"><i class="fas fa-check"></i> Inserir</button>
+                    </div>
+                </div>
+                
+                <div class="relative flex items-center py-2 mb-4">
+                    <div class="flex-grow border-t border-slate-300"></div><span class="mx-4 text-slate-400 text-sm font-bold">OU</span><div class="flex-grow border-t border-slate-300"></div>
+                </div>
+
+                <div class="bg-indigo-50/50 p-4 rounded-lg border border-indigo-100">
+                    <label class="block text-sm font-bold text-indigo-700 mb-4"><i class="fas fa-plus-circle"></i> 2. Cadastrar Novo Insumo</label>
+                    <div class="grid grid-cols-2 gap-4 mb-4">
+                        <div>
+                            <label class="text-xs font-bold text-slate-600 mb-1 block">Tipo</label>
+                            <select id="novo-insumo-tipo" class="w-full border p-2 rounded focus:border-indigo-500 bg-white">
+                                <option value="Material">Material</option><option value="Mão de Obra">Mão de Obra</option><option value="Equipamento">Equipamento</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="text-xs font-bold text-slate-600 mb-1 block">Unid.</label>
+                            <input type="text" id="novo-insumo-unid" class="w-full border p-2 rounded focus:border-indigo-500">
+                        </div>
+                    </div>
+                    <div class="mb-4">
+                        <label class="text-xs font-bold text-slate-600 mb-1 block">Descrição</label>
+                        <input type="text" id="novo-insumo-desc" class="w-full border p-2 rounded focus:border-indigo-500">
+                    </div>
+                    <div class="mb-5">
+                        <label class="text-xs font-bold text-slate-600 mb-1 block">Preço Unitário Base (R$)</label>
+                        <input type="number" step="any" id="novo-insumo-preco" class="w-full border p-2 rounded focus:border-indigo-500 text-left">
+                    </div>
+                    <button onclick="cadastrarEAdicionarInsumo()" id="btn-cadastrar-insumo" class="w-full bg-emerald-500 text-white p-3 rounded shadow hover:bg-emerald-600 font-bold"><i class="fas fa-cloud-upload-alt mr-1"></i> Cadastrar e Inserir</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- NOVO MODAL: LISTA DE COMPOSIÇÕES DO INSUMO -->
+    <div id="modal-composicoes-insumo" class="fixed inset-0 bg-black bg-opacity-60 z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-lg shadow-2xl w-full max-w-4xl flex flex-col max-h-[90vh]">
+            <div class="p-4 border-b flex justify-between items-center bg-purple-50 rounded-t-lg border-purple-200">
+                <div>
+                    <h3 class="font-bold text-lg text-purple-900"><i class="fas fa-sitemap text-purple-600 mr-2"></i> Rastreabilidade da Composição</h3>
+                    <p id="modal-composicoes-nome" class="text-sm text-purple-700 font-medium">Insumo: ...</p>
+                </div>
+                <button onclick="fecharModalComposicoes()" class="text-purple-400 hover:text-red-500 text-xl"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="p-0 overflow-y-auto custom-scroll flex-1">
+                <table class="w-full text-left border-collapse min-w-[600px]">
+                    <thead class="bg-slate-100 text-slate-600 text-xs uppercase sticky top-0 shadow-sm">
+                        <tr>
+                            <th class="p-3 border-b">ID CPU</th>
+                            <th class="p-3 border-b">Nome da CPU</th>
+                            <th class="p-3 border-b text-center">Unid. CPU</th>
+                            <th class="p-3 border-b text-right">Coeficiente</th>
+                            <th class="p-3 border-b text-center">Unid. Ins.</th>
+                            <th class="p-3 border-b text-right" title="Custo Unitário na CPU (Coef x Preço)">Custo na CPU (R$)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbody-modal-composicoes" class="text-sm divide-y divide-slate-100">
+                        <!-- Inserido via JS -->
+                    </tbody>
+                </table>
+            </div>
+            <div class="p-3 bg-slate-50 border-t border-slate-200 text-right">
+                <button onclick="fecharModalComposicoes()" class="bg-slate-300 hover:bg-slate-400 text-slate-800 px-4 py-2 rounded font-bold transition">Fechar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST -->
+    <div id="toast" class="fixed bottom-4 right-4 bg-slate-800 text-white px-4 py-3 rounded shadow-xl transform transition-transform duration-300 translate-y-20 opacity-0 flex items-center z-50">
+        <i id="toast-icon" class="fas fa-info-circle mr-2"></i><span id="toast-msg">Mensagem</span>
+    </div>
+
+    <script>
+        // ==========================================
+        // FRONTEND LOGIC (DevGem)
+        // ==========================================
+        let estadoGlobal = { cpus: [], bancoInsumos: [], resumo: {}, abcInsumos: [], cpuAtual: null, usuarioLogado: "" };
+        const formatMoney = (val) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(val || 0);
+
+        let alteracoesPendentes = false;
+        let isRendering = false;
+        let pAnterior = null; 
+
+        // Sort Tabela CPU
+        let currentSortColCPU = 'id';
+        let currentSortDirCPU = 'asc';
+
+        // Sort Tabela ABC
+        let currentSortColABC = 'custoTotal';
+        let currentSortDirABC = 'desc'; 
+
+        // ==========================================
+        // SISTEMA DE LOGIN GOOGLE (GSI)
+        // ==========================================
+        window.onload = () => {
+            if (typeof google !== 'undefined' && google.accounts) {
+                google.accounts.id.initialize({
+                    client_id: "961559029407-o0gv0dvjq02j4jh5d6a90drbj1m0j03s.apps.googleusercontent.com",
+                    callback: handleCredentialResponse
+                });
+                google.accounts.id.renderButton(
+                    document.getElementById("buttonDiv"),
+                    { theme: "outline", size: "large", width: "100%", text: "continue_with" }
+                );
+            } else {
+                mostrarErroLogin("A biblioteca do Google não pôde ser carregada.");
+            }
+        };
+
+        function parseJwt(token) {
+            try {
+                var base64Url = token.split('.')[1];
+                var base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
+                var jsonPayload = decodeURIComponent(window.atob(base64).split('').map(function(c) {
+                    return '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2);
+                }).join(''));
+                return JSON.parse(jsonPayload);
+            } catch(e) { return null; }
+        }
+
+        function handleCredentialResponse(response) {
+            const data = parseJwt(response.credential);
+            if (!data) return mostrarErroLogin("Falha no token.");
+            const email = data.email || "";
+            if (email.endsWith("@seel.com.br")) liberarAcesso(email, data.name);
+            else mostrarErroLogin(`Acesso negado. O e-mail ${email} não pertence ao domínio @seel.com.br.`);
+        }
+
+        function mostrarErroLogin(msg) {
+            document.getElementById('login-erro').classList.remove('hidden');
+            document.getElementById('login-erro-msg').innerText = msg;
+        }
+
+        function simularLoginDev() { liberarAcesso("teste.dev@seel.com.br", "Usuário de Teste"); }
+
+        function liberarAcesso(email, nome) {
+            estadoGlobal.usuarioLogado = email;
+            document.getElementById('login-screen').style.display = 'none';
+            document.getElementById('user-email-display').innerText = email;
+            showToast(`Bem-vindo(a), ${nome || email.split('@')[0]}`, "success");
+            carregarListaCPUs();
+        }
+
+        // ==========================================
+        // FUNÇÕES GERAIS
+        // ==========================================
+        function registrarAlteracao() {
+            if (!estadoGlobal.cpuAtual || isRendering) return;
+            alteracoesPendentes = true;
+            document.getElementById('alerta-nao-salvo').classList.remove('hidden');
+            document.getElementById('btn-salvar').classList.add('ring-4', 'ring-red-400', 'ring-offset-2');
+        }
+
+        function limparAlteracao() {
+            alteracoesPendentes = false;
+            document.getElementById('alerta-nao-salvo').classList.add('hidden');
+            document.getElementById('btn-salvar').classList.remove('ring-4', 'ring-red-400', 'ring-offset-2');
+        }
+
+        window.addEventListener('beforeunload', function (e) {
+            if (alteracoesPendentes) { e.preventDefault(); e.returnValue = ''; }
+        });
+
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('sidebar-closed');
+            document.getElementById('overlay').classList.toggle('hidden');
+        }
+
+        function showToast(msg, tipo = 'success') {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-msg').innerText = msg;
+            document.getElementById('toast-icon').className = tipo === 'success' ? 'fas fa-check-circle text-green-400 mr-2' : tipo === 'error' ? 'fas fa-exclamation-circle text-red-400 mr-2' : 'fas fa-info-circle text-blue-400 mr-2';
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            setTimeout(() => toast.classList.add('translate-y-20', 'opacity-0'), 3000);
+        }
+
+        async function carregarListaCPUs() {
+            try {
+                if(API_URL === "SUA_URL_DO_WEB_APP_AQUI" || !API_URL.includes("script.google.com")) {
+                    simularDadosMocados(); return;
+                }
+                const url = `${API_URL}?action=listarCPUs&user=${encodeURIComponent(estadoGlobal.usuarioLogado)}&t=${new Date().getTime()}`;
+                const res = await fetch(url);
+                const json = await res.json();
+                
+                console.log("Dados recebidos do Apps Script:", json.dados);
+                
+                if(json.status === "sucesso") {
+                    estadoGlobal.cpus = json.dados.cpus; 
+                    estadoGlobal.bancoInsumos = json.dados.bancoInsumos;
+                    estadoGlobal.resumo = json.dados.resumo || {};
+                    estadoGlobal.abcInsumos = json.dados.abcInsumos || []; 
+                    renderizarMenuLateral();
+                } else {
+                    showToast("Erro retornado pela planilha.", "error");
+                }
+            } catch (e) { 
+                showToast("Erro de conexão.", "error"); 
+                simularDadosMocados(); 
+            }
+        }
+
+        function renderizarMenuLateral() {
+            const lista = document.getElementById('lista-cpus');
+            lista.innerHTML = '';
+            estadoGlobal.cpus.forEach(cpu => {
+                const btn = document.createElement('button');
+                btn.className = "w-full text-left px-3 py-3 mb-1 rounded hover:bg-indigo-800 transition text-sm flex items-start gap-2 border-b border-indigo-800/50";
+                btn.innerHTML = `<span class="font-bold text-indigo-300 w-16">${cpu.id}</span> <span class="flex-1 leading-tight">${cpu.nome}</span>`;
+                btn.onclick = () => selecionarCPU(cpu.id);
+                lista.appendChild(btn);
+            });
+        }
+
+        function esconderTodasAbas() {
+            document.getElementById('empty-state').style.display = 'none';
+            document.getElementById('dashboard-content').style.display = 'none';
+            document.getElementById('resumo-content').style.display = 'none';
+            document.getElementById('tabela-cpus-content').style.display = 'none';
+            document.getElementById('abc-insumos-content').style.display = 'none';
+            
+            document.getElementById('btn-salvar').classList.add('hidden');
+            document.getElementById('container-custo-total-header').classList.add('hidden');
+            document.getElementById('cpu-unidade').style.display = 'none';
+        }
+
+        function verificarPendencias() {
+            if (alteracoesPendentes) {
+                if (!confirm("⚠️ Você tem alterações não salvas. Se continuar, elas serão perdidas. Deseja sair sem salvar?")) return false;
+                limparAlteracao();
+            }
+            return true;
+        }
+
+        // ==========================================
+        // ABA: RESUMO (ATUALIZADA COM DESVIOS)
+        // ==========================================
+        function abrirAbaResumo() {
+            if (!verificarPendencias()) return;
+            if(window.innerWidth < 768) toggleSidebar(); 
+            esconderTodasAbas();
+            document.getElementById('resumo-content').style.display = 'block';
+            document.getElementById('cpu-titulo').innerHTML = '<i class="fas fa-chart-pie mr-2 text-indigo-600"></i> Resumo do Contrato';
+            renderizarResumo();
+        }
+
+        function getResumoVal(chaveBuscada) {
+            if (!estadoGlobal.resumo) return 0;
+            const keys = Object.keys(estadoGlobal.resumo);
+            const keyEncontrada = keys.find(k => k.toLowerCase() === chaveBuscada.toLowerCase());
+            return keyEncontrada ? parseFloat(estadoGlobal.resumo[keyEncontrada]) || 0 : 0; 
+        }
+
+        async function atualizarResumoManual() {
+            const btn = document.getElementById('btn-atualizar-resumo');
+            const icon = document.getElementById('icon-atualizar-resumo');
+            icon.classList.add('fa-spin');
+            btn.disabled = true;
+            btn.classList.add('opacity-75');
+
+            try {
+                await carregarListaCPUs(); 
+                renderizarResumo(); 
+                showToast("Valores atualizados com sucesso da planilha!", "success");
+            } catch (e) {
+                showToast("Erro ao buscar dados atualizados.", "error");
+            } finally {
+                icon.classList.remove('fa-spin');
+                btn.disabled = false;
+                btn.classList.remove('opacity-75');
+            }
+        }
+
+        // Função utilitária para renderizar as diferenças com cor inteligente
+        function renderDiff(atual, original, idDiff, isCost = false, isPercent = false) {
+            const el = document.getElementById(idDiff);
+            if(!el) return;
+            
+            const diff = atual - original;
+            
+            if (Math.abs(diff) < 0.01) {
+                el.innerHTML = "(=)";
+                el.className = "ml-1 font-bold text-slate-400";
+                return;
+            }
+            
+            // Lógica de Cor: Se for custo, aumento é ruim (vermelho). Se for receita, aumento é bom (verde)
+            let isBad = isCost ? diff > 0 : diff < 0;
+            let color = isBad ? "text-red-500" : "text-emerald-500";
+            
+            // Ajuste para o card escuro do DRE
+            if (el.closest('.bg-slate-800')) {
+                color = isBad ? "text-red-400" : "text-emerald-400";
+            }
+            
+            const prefix = diff > 0 ? "+" : "";
+            const formatted = isPercent ? `${prefix}${diff.toFixed(2)}%` : `${prefix}${formatMoney(diff)}`;
+            
+            el.innerHTML = `(Δ ${formatted})`;
+            el.className = `ml-1 font-bold ${color}`;
+        }
+
+        function renderizarResumo() {
+            // Valores Atuais (Planilha viva)
+            const venda_total = getResumoVal('venda_total');
+            const faturamento_direto = getResumoVal('faturament_direto');
+            const venda_sem_faturamento = getResumoVal('venda_sem_faturamento_direto');
+            
+            const custo_direto = getResumoVal('custo_direto_total_cpu'); 
+            const custo_indireto = getResumoVal('custo_indireto_total');
+            const custo_total = getResumoVal('custo_total');
+            
+            const pis = getResumoVal('pis');
+            const cofins = getResumoVal('cofis') || getResumoVal('cofins');
+            const iss = getResumoVal('iss');
+            const total_impostos = pis + cofins + iss;
+
+            const venda_liquida = getResumoVal('venda_liquida');
+            const resultado = getResumoVal('resultado');
+            
+            let rawMargem = getResumoVal('margem_operacional');
+            let margemAtu = rawMargem <= 1 && rawMargem !== 0 ? (rawMargem * 100) : rawMargem;
+
+            // Valores Originais do Orçamento (Fixados via Hardcode conforme solicitado)
+            const orig_venda_total = 50400000.00;
+            const orig_fat_direto = 2449175.32;
+            const orig_venda_sem_fat = 47950824.68;
+            const orig_custo_direto = 21227185.06; 
+            const orig_custo_indireto = 13744327.94;
+            const orig_custo_total = 34971513.00;
+            const orig_pis = 1438524.74;
+            const orig_cofins = 311680.36;
+            const orig_iss = 1438524.74;
+            const orig_total_impostos = orig_pis + orig_cofins + orig_iss;
+            const orig_venda_liquida = 44762094.84;
+            const orig_resultado = 9790581.84;
+            const margemOrig = 21.87;
+
+            // ATUALIZANDO TEXTOS PRINCIPAIS
+            document.getElementById('res-venda-total').innerText = formatMoney(venda_total);
+            document.getElementById('res-fat-direto').innerText = formatMoney(faturamento_direto);
+            document.getElementById('res-venda-sem-fat').innerText = formatMoney(venda_sem_faturamento);
+            document.getElementById('res-custo-direto').innerText = formatMoney(custo_direto);
+            document.getElementById('res-custo-indireto').innerText = formatMoney(custo_indireto);
+            document.getElementById('res-custo-total').innerText = formatMoney(custo_total);
+            document.getElementById('val-pis-calc').innerText = formatMoney(pis);
+            document.getElementById('val-cofins-calc').innerText = formatMoney(cofins);
+            document.getElementById('val-iss-calc').innerText = formatMoney(iss);
+            document.getElementById('res-total-impostos').innerText = formatMoney(total_impostos);
+            document.getElementById('res-venda-liquida').innerText = formatMoney(venda_liquida);
+            document.getElementById('res-resultado').innerText = formatMoney(resultado);
+            document.getElementById('res-margem').innerText = margemAtu.toFixed(2) + '%';
+
+            // ATUALIZANDO OS TEXTOS DE "ORÇADO"
+            document.getElementById('orig-venda-total').innerText = formatMoney(orig_venda_total);
+            document.getElementById('orig-fat-direto').innerText = formatMoney(orig_fat_direto);
+            document.getElementById('orig-venda-sem-fat').innerText = formatMoney(orig_venda_sem_fat);
+            document.getElementById('orig-custo-direto').innerText = formatMoney(orig_custo_direto);
+            document.getElementById('orig-custo-indireto').innerText = formatMoney(orig_custo_indireto);
+            document.getElementById('orig-custo-total').innerText = formatMoney(orig_custo_total);
+            document.getElementById('orig-pis-calc').innerText = formatMoney(orig_pis);
+            document.getElementById('orig-cofins-calc').innerText = formatMoney(orig_cofins);
+            document.getElementById('orig-iss-calc').innerText = formatMoney(orig_iss);
+            document.getElementById('orig-total-impostos').innerText = formatMoney(orig_total_impostos);
+            document.getElementById('orig-venda-liquida').innerText = formatMoney(orig_venda_liquida);
+            document.getElementById('orig-resultado').innerText = formatMoney(orig_resultado);
+            document.getElementById('orig-margem').innerText = margemOrig.toFixed(2) + '%';
+
+            // ATUALIZANDO OS CÁLCULOS DE DESVIO (DIFF)
+            renderDiff(venda_total, orig_venda_total, 'diff-venda-total', false);
+            renderDiff(faturamento_direto, orig_fat_direto, 'diff-fat-direto', false); 
+            renderDiff(venda_sem_faturamento, orig_venda_sem_fat, 'diff-venda-sem-fat', false);
+            
+            renderDiff(custo_direto, orig_custo_direto, 'diff-custo-direto', true); // Custo: Positivo é Ruim
+            renderDiff(custo_indireto, orig_custo_indireto, 'diff-custo-indireto', true);
+            renderDiff(custo_total, orig_custo_total, 'diff-custo-total', true);
+            
+            renderDiff(pis, orig_pis, 'diff-pis-calc', true);
+            renderDiff(cofins, orig_cofins, 'diff-cofins-calc', true);
+            renderDiff(iss, orig_iss, 'diff-iss-calc', true);
+            renderDiff(total_impostos, orig_total_impostos, 'diff-total-impostos', true);
+            
+            renderDiff(venda_liquida, orig_venda_liquida, 'diff-venda-liquida', false);
+            renderDiff(resultado, orig_resultado, 'diff-resultado', false); // Receita/Lucro: Positivo é Bom
+            renderDiff(margemAtu, margemOrig, 'diff-margem', false, true);
+
+            // Tratamento visual para o Card Final Escuro
+            const elRes = document.getElementById('res-resultado');
+            const elMargem = document.getElementById('res-margem');
+            if(resultado < 0) {
+                elRes.classList.remove('text-emerald-400'); elRes.classList.add('text-red-400');
+                elMargem.classList.remove('text-emerald-300'); elMargem.classList.add('text-red-300');
+            } else {
+                elRes.classList.remove('text-red-400'); elRes.classList.add('text-emerald-400');
+                elMargem.classList.remove('text-red-300'); elMargem.classList.add('text-emerald-300');
+            }
+        }
+
+        // ==========================================
+        // ABA: TABELA DE CPUS
+        // ==========================================
+        function abrirAbaTabela() {
+            if (!verificarPendencias()) return;
+            if(window.innerWidth < 768) toggleSidebar(); 
+            esconderTodasAbas();
+            document.getElementById('tabela-cpus-content').style.display = 'block';
+            document.getElementById('cpu-titulo').innerHTML = '<i class="fas fa-table mr-2 text-blue-600"></i> Tabela de CPUs';
+            renderizarTabelaCPUs();
+        }
+
+        function sortTableCPU(column) {
+            if (currentSortColCPU === column) currentSortDirCPU = currentSortDirCPU === 'asc' ? 'desc' : 'asc';
+            else { currentSortColCPU = column; currentSortDirCPU = 'asc'; }
+            renderizarTabelaCPUs();
+        }
+
+        function renderizarTabelaCPUs() {
+            const tbody = document.getElementById('tbody-tabela-cpus');
+            const termoFiltro = (document.getElementById('filtro-tabela-cpus')?.value || '').toLowerCase();
+            
+            let cpusCalculados = estadoGlobal.cpus.map(cpu => {
+                const qtd = cpu.quantidade_prevista || 1;
+                const vendaUnt = cpu.preco_venda || 0;
+                let custoUnt = 0;
+                if(cpu.insumos) cpu.insumos.forEach(ins => custoUnt += ((parseFloat(ins.coef)||0) * (parseFloat(ins.pr_unit)||0)));
+                return { id: cpu.id||"", nome: cpu.nome||"", unidade: cpu.unidade||"", quantidade: qtd, vendaUnt: vendaUnt, vendaTotal: vendaUnt*qtd, custoUnt: custoUnt, custoTotal: custoUnt*qtd, fcd: (custoUnt*qtd)>0 ? (vendaUnt*qtd)/(custoUnt*qtd) : 0 };
+            });
+            
+            if (termoFiltro) {
+                cpusCalculados = cpusCalculados.filter(c => 
+                    String(c.id).toLowerCase().includes(termoFiltro) || String(c.nome).toLowerCase().includes(termoFiltro) || String(c.unidade).toLowerCase().includes(termoFiltro) || String(c.quantidade).toLowerCase().includes(termoFiltro)
+                );
+            }
+
+            cpusCalculados.sort((a, b) => {
+                let valA = a[currentSortColCPU], valB = b[currentSortColCPU];
+                if (typeof valA === 'string') valA = valA.toLowerCase(); if (typeof valB === 'string') valB = valB.toLowerCase();
+                if (valA < valB) return currentSortDirCPU === 'asc' ? -1 : 1;
+                if (valA > valB) return currentSortDirCPU === 'asc' ? 1 : -1;
+                return 0;
+            });
+            
+            tbody.innerHTML = '';
+            cpusCalculados.forEach(c => {
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-blue-50 transition cursor-pointer group"; tr.onclick = () => selecionarCPU(c.id); 
+                let fcdColor = c.fcd < 1 ? 'text-red-500 font-bold' : (c.fcd > 1.2 ? 'text-emerald-600 font-bold' : 'text-slate-700 font-bold');
+                
+                tr.innerHTML = `
+                    <td class="p-3 font-mono text-xs text-slate-500 group-hover:text-blue-600 transition">${c.id}</td>
+                    <td class="p-3 font-bold text-slate-700">${c.nome}</td>
+                    <td class="p-3 text-center"><span class="bg-slate-200 text-slate-600 px-2 py-1 rounded text-xs">${c.unidade}</span></td>
+                    <td class="p-3 text-right font-mono">${c.quantidade.toLocaleString('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
+                    <td class="p-3 text-right text-blue-700 font-medium">${formatMoney(c.vendaUnt)}</td>
+                    <td class="p-3 text-right font-bold text-blue-900">${formatMoney(c.vendaTotal)}</td>
+                    <td class="p-3 text-right text-orange-600 font-medium">${formatMoney(c.custoUnt)}</td>
+                    <td class="p-3 text-right font-bold text-orange-800">${formatMoney(c.custoTotal)}</td>
+                    <td class="p-3 text-center ${fcdColor} bg-slate-50 border-l border-slate-200">${c.fcd.toFixed(2)}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            document.querySelectorAll('[id^="icon-sort-cpu-"]').forEach(icon => icon.className = 'fas fa-sort ml-1 sort-icon text-slate-500 opacity-50');
+            const activeIcon = document.getElementById(`icon-sort-cpu-${currentSortColCPU}`);
+            if(activeIcon) activeIcon.className = currentSortDirCPU === 'asc' ? 'fas fa-sort-up ml-1 sort-icon text-blue-500 opacity-100' : 'fas fa-sort-down ml-1 sort-icon text-blue-500 opacity-100';
+        }
+
+        // ==========================================
+        // ABA: ABC DE INSUMOS
+        // ==========================================
+        function abrirAbaABC() {
+            if (!verificarPendencias()) return;
+            if(window.innerWidth < 768) toggleSidebar(); 
+            esconderTodasAbas();
+            document.getElementById('abc-insumos-content').style.display = 'block';
+            document.getElementById('cpu-titulo').innerHTML = '<i class="fas fa-cubes mr-2 text-purple-600"></i> ABC de Insumos';
+            renderizarTabelaABC();
+        }
+
+        function sortTableABC(column) {
+            if (currentSortColABC === column) currentSortDirABC = currentSortDirABC === 'asc' ? 'desc' : 'asc';
+            else { currentSortColABC = column; currentSortDirABC = 'asc'; }
+            renderizarTabelaABC();
+        }
+
+        function renderizarTabelaABC() {
+            const tbody = document.getElementById('tbody-tabela-abc');
+            const termoFiltro = (document.getElementById('filtro-tabela-abc')?.value || '').toLowerCase();
+            
+            let dadosABC = [...(estadoGlobal.abcInsumos || [])];
+            
+            if (termoFiltro) {
+                dadosABC = dadosABC.filter(c => 
+                    String(c.id_insumo).toLowerCase().includes(termoFiltro) || 
+                    String(c.descricao).toLowerCase().includes(termoFiltro) || 
+                    String(c.unid).toLowerCase().includes(termoFiltro)
+                );
+            }
+
+            dadosABC.sort((a, b) => {
+                let valA = a[currentSortColABC], valB = b[currentSortColABC];
+                if (typeof valA === 'string') valA = valA.toLowerCase(); if (typeof valB === 'string') valB = valB.toLowerCase();
+                if (valA < valB) return currentSortDirABC === 'asc' ? -1 : 1;
+                if (valA > valB) return currentSortDirABC === 'asc' ? 1 : -1;
+                return 0;
+            });
+            
+            tbody.innerHTML = '';
+            dadosABC.forEach(c => {
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-purple-50 transition cursor-pointer group"; 
+                tr.title = "Clique para ver onde este insumo é utilizado";
+                tr.onclick = () => abrirModalComposicoesInsumo(c.id_insumo, c.descricao); 
+                
+                tr.innerHTML = `
+                    <td class="p-3 font-mono text-xs text-slate-500 group-hover:text-purple-600 transition">${c.id_insumo}</td>
+                    <td class="p-3 font-bold text-slate-700">${c.descricao}</td>
+                    <td class="p-3 text-center"><span class="bg-slate-200 text-slate-600 px-2 py-1 rounded text-xs">${c.unid}</span></td>
+                    <td class="p-3 text-right font-mono text-slate-600">${parseFloat(c.qtdTotal || 0).toLocaleString('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
+                    <td class="p-3 text-right font-bold text-orange-700">${formatMoney(c.custoTotal)}</td>
+                    <td class="p-3 text-center bg-slate-50 border-l border-slate-200 font-bold text-purple-700">${(parseFloat(c.percTotal) || 0).toFixed(2)}%</td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            if (dadosABC.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" class="p-8 text-center text-slate-500">Nenhum insumo encontrado. Verifique se o backend está enviando os dados.</td></tr>`;
+            }
+
+            document.querySelectorAll('[id^="icon-sort-abc-"]').forEach(icon => icon.className = 'fas fa-sort ml-1 sort-icon text-slate-500 opacity-50');
+            const activeIcon = document.getElementById(`icon-sort-abc-${currentSortColABC}`);
+            if(activeIcon) activeIcon.className = currentSortDirABC === 'asc' ? 'fas fa-sort-up ml-1 sort-icon text-purple-500 opacity-100' : 'fas fa-sort-down ml-1 sort-icon text-purple-500 opacity-100';
+        }
+
+        // ==========================================
+        // MODAL DE COMPOSIÇÕES (RASTREABILIDADE)
+        // ==========================================
+        function abrirModalComposicoesInsumo(id_insumo, nome_insumo) {
+            document.getElementById('modal-composicoes-nome').innerText = `Insumo: [${id_insumo}] ${nome_insumo}`;
+            const tbody = document.getElementById('tbody-modal-composicoes');
+            tbody.innerHTML = '';
+
+            let encontrou = false;
+
+            estadoGlobal.cpus.forEach(cpu => {
+                if(cpu.insumos) {
+                    const insUso = cpu.insumos.find(i => String(i.id_insumo) === String(id_insumo));
+                    if(insUso) {
+                        encontrou = true;
+                        const coef = parseFloat(insUso.coef) || 0;
+                        const pr_unit = parseFloat(insUso.pr_unit) || 0;
+                        const custoNaCpu = coef * pr_unit;
+
+                        const tr = document.createElement('tr');
+                        tr.className = "hover:bg-purple-50 transition cursor-pointer";
+                        
+                        tr.onclick = () => {
+                            fecharModalComposicoes();
+                            selecionarCPU(cpu.id);
+                        };
+                        
+                        tr.innerHTML = `
+                            <td class="p-3 font-mono text-xs text-slate-500">${cpu.id}</td>
+                            <td class="p-3 font-bold text-slate-700 hover:text-purple-600 hover:underline" title="Ir para esta CPU">${cpu.nome}</td>
+                            <td class="p-3 text-center text-xs text-slate-500">${cpu.unidade}</td>
+                            <td class="p-3 text-right font-mono">${coef.toLocaleString('pt-BR', {minimumFractionDigits: 4, maximumFractionDigits: 4})}</td>
+                            <td class="p-3 text-center text-xs text-slate-500">${insUso.unid}</td>
+                            <td class="p-3 text-right font-bold text-orange-700">${formatMoney(custoNaCpu)}</td>
+                        `;
+                        tbody.appendChild(tr);
+                    }
+                }
+            });
+
+            if(!encontrou) tbody.innerHTML = `<tr><td colspan="6" class="p-6 text-center text-slate-400 italic">Insumo não encontrado em nenhuma composição ativa.</td></tr>`;
+
+            document.getElementById('modal-composicoes-insumo').classList.remove('hidden');
+        }
+
+        function fecharModalComposicoes() {
+            document.getElementById('modal-composicoes-insumo').classList.add('hidden');
+        }
+
+        // ==========================================
+        // ABA: DASHBOARD DE CPU (MANUTENÇÃO)
+        // ==========================================
+        function selecionarCPU(id) {
+            if (!verificarPendencias()) return;
+
+            const idBuscado = String(id).trim();
+            const cpuCache = estadoGlobal.cpus.find(c => String(c.id).trim() === idBuscado);
+            
+            if(cpuCache) {
+                esconderTodasAbas();
+                document.getElementById('dashboard-content').style.display = 'block'; 
+                document.getElementById('btn-salvar').classList.remove('hidden');
+                document.getElementById('container-custo-total-header').classList.remove('hidden');
+                document.getElementById('cpu-unidade').style.display = 'inline-block';
+                if(window.innerWidth < 768) toggleSidebar(); 
+
+                estadoGlobal.cpuAtual = JSON.parse(JSON.stringify(cpuCache)); 
+                renderizarDashboard();
+            } else {
+                showToast("Erro: CPU não encontrada na base de dados.", "error");
+            }
+        }
+
+        function renderizarDashboard() {
+            isRendering = true; 
+            const cpu = estadoGlobal.cpuAtual;
+            document.getElementById('cpu-titulo').innerText = cpu.id + " - " + cpu.nome;
+            document.getElementById('cpu-unidade').innerText = cpu.unidade;
+            
+            document.getElementById('input-pt').value = cpu.prod_teorica || 1;
+            document.getElementById('input-praticabilidade').value = cpu.praticabilidade || 1;
+            document.getElementById('input-hd').value = cpu.horas_dia || 8.8;
+            document.getElementById('input-qtd').value = cpu.quantidade_prevista || 1;
+            document.getElementById('input-preco-venda').value = cpu.preco_venda || 0;
+
+            const pt = cpu.prod_teorica || 1; const prat = cpu.praticabilidade || 1; const hd = cpu.horas_dia || 8.8;
+            pAnterior = hd > 0 ? (pt * prat) / hd : 1;
+
+            renderizarInsumos(); 
+            renderizarComentarios(); 
+            recalcularCPU('inicializacao'); 
+            isRendering = false; 
+            limparAlteracao(); 
+        }
+
+        function renderizarInsumos() { 
+            const tbody = document.getElementById('tabela-insumos');
+            tbody.innerHTML = '';
+            estadoGlobal.cpuAtual.insumos.forEach((ins, index) => {
+                let icon = ins.tipo === 'Equipamento' ? '<i class="fas fa-truck text-orange-500"></i>' : ins.tipo === 'Mão de Obra' ? '<i class="fas fa-hard-hat text-blue-500"></i>' : '<i class="fas fa-cube text-slate-400"></i>';
+                let isDinamico = (ins.tipo === 'Equipamento' || ins.tipo === 'Mão de Obra');
+                let classeInput = isDinamico ? "bg-yellow-50 border border-yellow-200" : "bg-slate-100";
+
+                tbody.innerHTML += `
+                    <tr class="border-b hover:bg-slate-50 transition">
+                        <td class="p-3 whitespace-nowrap">${icon} <span class="ml-1 text-slate-500">${ins.tipo || ''}</span></td>
+                        <td class="p-3"><input type="text" value="${ins.descricao || ''}" onchange="atualizarInsumo(${index}, 'descricao', this.value)" class="w-full bg-transparent focus:border-b border-indigo-500 outline-none"></td>
+                        <td class="p-3"><input type="text" value="${ins.unid || ''}" onchange="atualizarInsumo(${index}, 'unid', this.value)" class="w-12 bg-transparent focus:border-b border-indigo-500 outline-none"></td>
+                        <td class="p-3">
+                            <input type="number" step="any" value="${parseFloat(ins.coef).toFixed(4)}" onchange="atualizarInsumo(${index}, 'coef', this.value)" class="w-full px-2 py-1 rounded text-right font-mono ${classeInput}">
+                        </td>
+                        <td class="p-3"><input type="number" step="any" value="${parseFloat(ins.pr_unit).toFixed(2)}" onchange="atualizarInsumo(${index}, 'pr_unit', this.value)" class="w-full bg-slate-100 px-2 py-1 rounded text-right"></td>
+                        <td class="p-3 text-right font-bold text-slate-700" id="linha-total-${index}">R$ 0,00</td>
+                        <td class="p-3 text-center"><button onclick="removerInsumo(${index})" class="text-red-400 hover:text-red-600"><i class="fas fa-trash"></i></button></td>
+                    </tr>`;
+            });
+        }
+
+        function recalcularCPU(origem = 'outro') { 
+            if(!estadoGlobal.cpuAtual) return;
+            const pt = parseFloat(document.getElementById('input-pt').value) || 1;
+            const prat = parseFloat(document.getElementById('input-praticabilidade').value) || 1;
+            const hd = parseFloat(document.getElementById('input-hd').value) || 8.8;
+            const qtd = parseFloat(document.getElementById('input-qtd').value) || 1;
+            const precoVenda = parseFloat(document.getElementById('input-preco-venda').value) || 0;
+            
+            let pNovo = hd > 0 ? (pt * prat) / hd : 1;
+            if (pNovo <= 0) pNovo = 1; 
+            
+            if (origem === 'produtividade' && pAnterior !== null && !isRendering) {
+                const fatorAjuste = pAnterior / pNovo; let sofreuReajuste = false;
+                estadoGlobal.cpuAtual.insumos.forEach(ins => {
+                    if (ins.tipo === 'Equipamento' || ins.tipo === 'Mão de Obra') { ins.coef = (parseFloat(ins.coef) || 0) * fatorAjuste; sofreuReajuste = true; }
+                });
+                if (sofreuReajuste) { showToast("Coeficientes ajustados com a nova produtividade!", "info"); renderizarInsumos(); }
+            }
+            pAnterior = pNovo; 
+            document.getElementById('display-p').innerText = pNovo.toLocaleString('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 4});
+            estadoGlobal.cpuAtual.prod_teorica = pt; estadoGlobal.cpuAtual.praticabilidade = prat; estadoGlobal.cpuAtual.horas_dia = hd; estadoGlobal.cpuAtual.prod_efetiva = pNovo; estadoGlobal.cpuAtual.quantidade_prevista = qtd; estadoGlobal.cpuAtual.preco_venda = precoVenda;
+
+            let subEqp = 0; let subOutros = 0; let custoTotalUnitario = 0;
+            estadoGlobal.cpuAtual.insumos.forEach((ins, index) => {
+                let custoLinha = (parseFloat(ins.coef) || 0) * (parseFloat(ins.pr_unit) || 0);
+                const cell = document.getElementById(`linha-total-${index}`); if(cell) cell.innerText = formatMoney(custoLinha);
+                if(ins.tipo === 'Equipamento') subEqp += custoLinha; else subOutros += custoLinha;
+                custoTotalUnitario += custoLinha;
+            });
+
+            const custoTotalServico = custoTotalUnitario * qtd; const vendaTotal = precoVenda * qtd;
+            const fcd = custoTotalServico > 0 ? (vendaTotal / custoTotalServico) : 0;
+            estadoGlobal.cpuAtual.fator_fcd = fcd;
+
+            document.getElementById('sub-equipamentos').innerText = formatMoney(subEqp); document.getElementById('sub-outros').innerText = formatMoney(subOutros);
+            document.getElementById('display-custo-unit').innerText = formatMoney(custoTotalUnitario); document.getElementById('display-custo-total').innerText = formatMoney(custoTotalServico);
+            document.getElementById('display-venda-total').innerText = formatMoney(vendaTotal); document.getElementById('display-fcd').innerText = fcd.toFixed(2);
+            document.getElementById('display-custo-total-servico').innerText = formatMoney(custoTotalServico);
+
+            registrarAlteracao();
+        }
+
+        async function salvarAlteracoes() { 
+            const btn = document.getElementById('btn-salvar');
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-1"></i> Salvando...'; btn.disabled = true;
+
+            try {
+                if(API_URL.includes("script.google.com")) {
+                    const payload = { action: "salvarCPU", dados: estadoGlobal.cpuAtual, usuario: estadoGlobal.usuarioLogado };
+                    const res = await fetch(API_URL, { method: 'POST', body: JSON.stringify(payload) });
+                    const json = await res.json(); 
+                    if(json.status === "sucesso") {
+                        showToast("Salvo com sucesso!");
+                        const idx = estadoGlobal.cpus.findIndex(c => c.id === estadoGlobal.cpuAtual.id);
+                        if(idx > -1) estadoGlobal.cpus[idx] = JSON.parse(JSON.stringify(estadoGlobal.cpuAtual));
+                        limparAlteracao();
+                    } else { showToast("Erro no servidor: " + json.mensagem, "error"); }
+                } else {
+                    await new Promise(r => setTimeout(r, 600));
+                    const idx = estadoGlobal.cpus.findIndex(c => c.id === estadoGlobal.cpuAtual.id);
+                    if(idx > -1) estadoGlobal.cpus[idx] = JSON.parse(JSON.stringify(estadoGlobal.cpuAtual));
+                    showToast("Salvo com sucesso! (Modo Simulação)"); limparAlteracao();
+                }
+            } catch(e) { showToast("Erro de conexão.", "error"); } 
+            finally { btn.innerHTML = '<i class="fas fa-save mr-1"></i> Salvar'; btn.disabled = false; }
+        }
+
+        // ==========================================
+        // EXPORTAÇÕES (NOVO MODELO ESPECÍFICO)
+        // ==========================================
+        
+        function exportarFichaCPU() {
+            if(!estadoGlobal.cpuAtual) return showToast("Selecione uma CPU.", "error");
+            showToast("Gerando Ficha Excel...", "info");
+            
+            const c = estadoGlobal.cpuAtual;
+            const pt = parseFloat(c.prod_teorica) || 1;
+            const prat = parseFloat(c.praticabilidade) || 1;
+            const hd = parseFloat(c.horas_dia) || 8.8;
+            let p = hd > 0 ? (pt * prat) / hd : 1; if(p <= 0) p = 1;
+            const qtd = parseFloat(c.quantidade_prevista) || 1;
+            const venda = parseFloat(c.preco_venda) || 0;
+            
+            let custoUnt = 0;
+            let dadosInsumos = [];
+            
+            if(c.insumos) {
+                c.insumos.forEach(ins => {
+                    const coef = parseFloat(ins.coef) || 0;
+                    const pr_unit = parseFloat(ins.pr_unit) || 0;
+                    const total = coef * pr_unit;
+                    custoUnt += total;
+                    dadosInsumos.push({
+                        "Tipo": ins.tipo, "Insumo": ins.descricao, "Unid.": ins.unid,
+                        "Coeficiente": coef, "Preço Unit.": pr_unit, "Custo na CPU": total
+                    });
+                });
+            }
+            
+            const custoTotal = custoUnt * qtd;
+            const fcd = custoTotal > 0 ? (venda * qtd) / custoTotal : 0;
+            
+            let ws_data = [
+                ["ID CPU", c.id, "Nome CPU", c.nome],
+                ["Unidade", c.unidade, "Qtd Prevista", qtd],
+                ["Prod. Teórica/dia", pt, "Fator Pratic.", prat],
+                ["Horas/Dia", hd, "Prod. Efetiva/h", p],
+                ["Custo Unit. (R$)", custoUnt, "Custo Total (R$)", custoTotal],
+                ["Venda Unit. (R$)", venda, "Venda Total (R$)", venda * qtd],
+                ["Fator F/CD", fcd, "", ""],
+                [], // Linha em branco
+                ["TIPO", "DESCRIÇÃO DO INSUMO", "UNID.", "COEFICIENTE", "PREÇO UNIT. (R$)", "CUSTO NA CPU (R$)"]
+            ];
+            
+            dadosInsumos.forEach(ins => {
+                ws_data.push([ins["Tipo"], ins["Insumo"], ins["Unid."], ins["Coeficiente"], ins["Preço Unit."], ins["Custo na CPU"]]);
+            });
+            
+            const ws = XLSX.utils.aoa_to_sheet(ws_data);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "Ficha CPU");
+            XLSX.writeFile(wb, `Ficha_CPU_${c.id}_${new Date().toISOString().split('T')[0]}.xlsx`);
+        }
+
+        function exportarListaCPUs() {
+            if(estadoGlobal.cpus.length === 0) return showToast("Sem CPUs cadastradas.", "error");
+            showToast("Gerando Lista de CPUs...", "info");
+            
+            let dadosExcel = estadoGlobal.cpus.map(cpu => {
+                const qtd = parseFloat(cpu.quantidade_prevista) || 1;
+                const vendaUnt = parseFloat(cpu.preco_venda) || 0;
+                let custoUnt = 0;
+                if(cpu.insumos) cpu.insumos.forEach(ins => custoUnt += (parseFloat(ins.coef)||0) * (parseFloat(ins.pr_unit)||0));
+                
+                return {
+                    "ID CPU": cpu.id,
+                    "Serviço": cpu.nome,
+                    "Unid.": cpu.unidade,
+                    "Quantidade": qtd,
+                    "Venda Unit. (R$)": vendaUnt,
+                    "Venda Total (R$)": vendaUnt * qtd,
+                    "Custo Unit. (R$)": custoUnt,
+                    "Custo Total (R$)": custoUnt * qtd,
+                    "F/CD": custoUnt > 0 ? (vendaUnt * qtd) / (custoUnt * qtd) : 0
+                };
+            });
+            
+            const ws = XLSX.utils.json_to_sheet(dadosExcel);
+            const wb = XLSX.utils.book_new(); 
+            XLSX.utils.book_append_sheet(wb, ws, "Lista CPUs");
+            XLSX.writeFile(wb, `Lista_CPUs_${new Date().toISOString().split('T')[0]}.xlsx`);
+        }
+
+        function exportarComposicoes() {
+            if(estadoGlobal.cpus.length === 0) return showToast("Sem CPUs cadastradas.", "error");
+            showToast("Gerando Base de Composições...", "info");
+            
+            let dadosExcel = [];
+            estadoGlobal.cpus.forEach(cpu => {
+                if(cpu.insumos && cpu.insumos.length > 0) {
+                    cpu.insumos.forEach(ins => {
+                        dadosExcel.push({
+                            "ID CPU": cpu.id,
+                            "Nome CPU": cpu.nome,
+                            "Unid. CPU": cpu.unidade,
+                            "ID Insumo": ins.id_insumo,
+                            "Tipo Insumo": ins.tipo,
+                            "Descrição Insumo": ins.descricao,
+                            "Unid. Insumo": ins.unid,
+                            "Coeficiente": parseFloat(ins.coef) || 0,
+                            "Preço Unit. (R$)": parseFloat(ins.pr_unit) || 0,
+                            "Custo na CPU (R$)": (parseFloat(ins.coef) || 0) * (parseFloat(ins.pr_unit) || 0)
+                        });
+                    });
+                } else {
+                    dadosExcel.push({
+                        "ID CPU": cpu.id, "Nome CPU": cpu.nome, "Unid. CPU": cpu.unidade,
+                        "ID Insumo": "-", "Tipo Insumo": "-", "Descrição Insumo": "Sem Insumos",
+                        "Unid. Insumo": "-", "Coeficiente": 0, "Preço Unit. (R$)": 0, "Custo na CPU (R$)": 0
+                    });
+                }
+            });
+            
+            const ws = XLSX.utils.json_to_sheet(dadosExcel);
+            const wb = XLSX.utils.book_new(); 
+            XLSX.utils.book_append_sheet(wb, ws, "Composições");
+            XLSX.writeFile(wb, `Base_Composicoes_${new Date().toISOString().split('T')[0]}.xlsx`);
+        }
+
+        function exportarABC() {
+            let dadosABC = estadoGlobal.abcInsumos || [];
+            if(dadosABC.length === 0) return showToast("Sem dados para exportar.", "error");
+            showToast("Gerando Curva ABC...", "info");
+            
+            let dadosExcel = dadosABC.map(c => ({
+                "ID Insumo": c.id_insumo,
+                "Nome": c.descricao,
+                "Unidade": c.unid,
+                "Qtd Total": parseFloat(c.qtdTotal) || 0,
+                "Custo Total (R$)": parseFloat(c.custoTotal) || 0,
+                "% do Custo Total": parseFloat(c.percTotal) || 0
+            }));
+            
+            // Força a ordenação do maior custo para o menor, padrão de Curva ABC
+            dadosExcel.sort((a, b) => b["Custo Total (R$)"] - a["Custo Total (R$)"]);
+            
+            const ws = XLSX.utils.json_to_sheet(dadosExcel);
+            const wb = XLSX.utils.book_new(); 
+            XLSX.utils.book_append_sheet(wb, ws, "ABC Insumos");
+            XLSX.writeFile(wb, `ABC_Insumos_${new Date().toISOString().split('T')[0]}.xlsx`);
+        }
+
+        // ==========================================
+        // OUTROS CÓDIGOS DE MANUTENÇÃO DE INSUMOS E MOCK
+        // ==========================================
+        function atualizarInsumo(i, campo, val) { estadoGlobal.cpuAtual.insumos[i][campo] = (campo==='descricao'||campo==='unid') ? val : parseFloat(val)||0; recalcularCPU('insumo'); }
+        function removerInsumo(i) { if(confirm("Remover insumo?")) { estadoGlobal.cpuAtual.insumos.splice(i, 1); renderizarInsumos(); recalcularCPU('insumo'); } }
+        
+        function abrirModalInsumo() {
+            const sel = document.getElementById('select-insumo-base'); 
+            const insumosOrdenados = estadoGlobal.bancoInsumos.filter(ins => ins && ins.id_insumo && String(ins.id_insumo).trim() !== "").sort((a, b) => String(a.descricao || "").localeCompare(String(b.descricao || "")));
+            let htmlOptions = '<option value="" disabled selected>Selecione um insumo da base...</option>';
+            insumosOrdenados.forEach(ins => { htmlOptions += `<option value="${ins.id_insumo}">[${ins.tipo}] ${ins.descricao} - R$ ${parseFloat(ins.pr_unit).toFixed(2)}/${ins.unid}</option>`; });
+            sel.innerHTML = htmlOptions; document.getElementById('modal-insumo').classList.remove('hidden');
+        }
+
+        function fecharModalInsumo() { document.getElementById('modal-insumo').classList.add('hidden'); }
+        function addInsumoExistente() {
+            const insId = document.getElementById('select-insumo-base').value; if(!insId) return showToast("Selecione um insumo.", "error");
+            const base = estadoGlobal.bancoInsumos.find(i => i.id_insumo === insId);
+            if(base) { estadoGlobal.cpuAtual.insumos.push({ ...base, coef: 1 }); fecharModalInsumo(); renderizarInsumos(); recalcularCPU('insumo'); }
+        }
+
+        async function cadastrarEAdicionarInsumo() {
+            const n = { id_insumo: "NEW_"+Date.now(), tipo: document.getElementById('novo-insumo-tipo').value, descricao: document.getElementById('novo-insumo-desc').value, unid: document.getElementById('novo-insumo-unid').value, pr_unit: parseFloat(document.getElementById('novo-insumo-preco').value)||0 };
+            if(!n.descricao || !n.unid) return showToast("Preencha descrição e unidade.", "error");
+            if(API_URL.includes("script.google.com")) {
+                const payload = { action: "cadastrarInsumo", dados: n, usuario: estadoGlobal.usuarioLogado };
+                const res = await fetch(API_URL, { method: 'POST', body: JSON.stringify(payload) });
+                const json = await res.json(); if(json.novo_id) n.id_insumo = json.novo_id;
+            }
+            estadoGlobal.bancoInsumos.push(n); estadoGlobal.cpuAtual.insumos.push({ ...n, coef: 1 });
+            fecharModalInsumo(); renderizarInsumos(); recalcularCPU('insumo');
+        }
+
+        function renderizarComentarios() { 
+            const lista = document.getElementById('lista-comentarios'); lista.innerHTML = '';
+            estadoGlobal.cpuAtual.comentarios.forEach(c => lista.innerHTML += `<div class="bg-indigo-50 p-3 rounded border text-sm"><div class="flex justify-between font-bold text-indigo-800 mb-1"><span><i class="fas fa-user-circle"></i> ${c.autor}</span><span class="font-normal text-xs text-indigo-400">${c.data}</span></div><p class="text-slate-700">${c.texto}</p></div>`);
+        }
+        
+        function addComentario() { 
+            const txt = document.getElementById('novo-comentario').value; if(!txt) return;
+            const nomeAutor = estadoGlobal.usuarioLogado ? estadoGlobal.usuarioLogado.split('@')[0] : "Usuário Web";
+            
+            estadoGlobal.cpuAtual.comentarios.unshift({ data: new Date().toISOString().split('T')[0], autor: nomeAutor, texto: txt });
+            document.getElementById('novo-comentario').value = ''; 
+            renderizarComentarios();
+            registrarAlteracao(); 
+        }
+
+        function simularDadosMocados() {
+            estadoGlobal.bancoInsumos = [{id_insumo:"E1",tipo:"Equipamento",descricao:"Munck",unid:"h",pr_unit:120.5},{id_insumo:"M1",tipo:"Mão de Obra",descricao:"Pedreiro",unid:"h",pr_unit:35}, {id_insumo:"M2",tipo:"Mão de Obra",descricao:"Ajudante",unid:"h",pr_unit:20}, {id_insumo:"MAT1",tipo:"Material",descricao:"Cimento Portland CP-II",unid:"sc",pr_unit:32.50}];
+            
+            estadoGlobal.resumo = { 
+                // Atuais
+                venda_total: 30000000, faturament_direto: 5000000, venda_sem_faturamento_direto: 25000000, 
+                custo_direto_total_cpu: 21651478.06, custo_indireto_total: 1000000, custo_total: 22651478.06, 
+                pis: 162500, cofis: 750000, iss: 1250000, 
+                venda_liquida: 22837500, resultado: 5186021.94, margem_operacional: 17.28,
+
+                // Originais Mockados foram removidos para garantir o hardcode seguro
+            };
+            
+            estadoGlobal.abcInsumos = [
+                { id_insumo: "MAT1", descricao: "Cimento Portland CP-II", unid: "sc", qtdTotal: 1250, custoTotal: 40625, percTotal: 52.3 },
+                { id_insumo: "M1", descricao: "Pedreiro", unid: "h", qtdTotal: 2250, custoTotal: 78750, percTotal: 34.5 },
+                { id_insumo: "E1", descricao: "Munck", unid: "h", qtdTotal: 44, custoTotal: 5302, percTotal: 13.2 }
+            ];
+
+            estadoGlobal.cpus = [
+                { id:"18010102", nome:"TRANSPORTE ETA", unidade:"GB", prod_teorica:24, praticabilidade:0.85, horas_dia:8.8, prod_efetiva:2.31, quantidade_prevista: 5.5, preco_venda: 15000.00, fator_fcd: 1.25, insumos:[{id_insumo:"E1",tipo:"Equipamento",descricao:"Munck",unid:"h",coef:8,pr_unit:120.5}], comentarios:[] },
+                { id:"05020101", nome:"ALVENARIA BLOCO 14CM", unidade:"M2", prod_teorica:1, praticabilidade:1, horas_dia:8, prod_efetiva:1, quantidade_prevista: 1500, preco_venda: 95.00, fator_fcd: 0.95, insumos:[{id_insumo:"M1",tipo:"Mão de Obra",descricao:"Pedreiro",unid:"h",coef:1.5,pr_unit:35}, {id_insumo:"MAT1",tipo:"Material",descricao:"Cimento Portland CP-II",unid:"sc",coef:0.5,pr_unit:32.50}], comentarios:[] },
+                { id:"03010105", nome:"CONCRETAGEM SIMPLES", unidade:"M3", prod_teorica:1, praticabilidade:1, horas_dia:8, prod_efetiva:1, quantidade_prevista: 250, preco_venda: 120.00, fator_fcd: 1.8, insumos:[{id_insumo:"M2",tipo:"Mão de Obra",descricao:"Ajudante",unid:"h",coef:3,pr_unit:20}, {id_insumo:"MAT1",tipo:"Material",descricao:"Cimento Portland CP-II",unid:"sc",coef:5,pr_unit:32.50}], comentarios:[] }
+            ];
+            renderizarMenuLateral();
+        }
+
+        document.getElementById('buscaCPU').addEventListener('input', e => {
+            const term = e.target.value.toLowerCase();
+            Array.from(document.getElementById('lista-cpus').children).forEach(b => {
+                if(b.tagName === 'BUTTON' && !b.getAttribute('onclick').includes('Aba')) {
+                    b.style.display = b.innerText.toLowerCase().includes(term) ? 'flex' : 'none';
+                }
+            });
+        });
+    </script>
+</body>
+</html>
